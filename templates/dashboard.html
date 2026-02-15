@@ -1,0 +1,797 @@
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>আজকের খাবারের তালিকা</title>
+    <link href="https://fonts.googleapis.com/css2?family=Anek+Bangla:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+
+        body {
+            font-family: 'Anek Bangla', Arial, sans-serif;
+            background: #ede8e0;
+            min-height: 100vh;
+            display: flex;
+            color: #3a2e22;
+            overflow-x: hidden;
+            position: relative;
+        }
+
+        /* ===== SIDEBAR ===== */
+        .sidebar {
+            width: 230px;
+            min-height: 100vh;
+            background: linear-gradient(180deg, #faf7f2 0%, #f2ede5 100%);
+            border-right: 1px solid #ddd5c9;
+            padding: 0;
+            position: fixed;
+            left: 0; top: 0; bottom: 0;
+            overflow-y: auto;
+            z-index: 100;
+            display: flex;
+            flex-direction: column;
+        }
+
+        .sidebar-logo {
+            padding: 22px 20px 18px;
+            border-bottom: 1px solid #ddd5c9;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .sidebar-logo img {
+            width: 32px; height: 32px;
+        }
+
+        .sidebar-logo span {
+            font-size: 19px;
+            font-weight: 700;
+            color: #5a3e1b;
+        }
+
+        .sidebar-section-title {
+            padding: 18px 22px 10px;
+            font-size: 13px;
+            color: #9a8b78;
+            font-weight: 600;
+        }
+
+        .day-nav {
+            flex: 1;
+            padding: 0 10px;
+        }
+
+        .day-btn {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            width: 100%;
+            padding: 11px 14px;
+            margin-bottom: 4px;
+            background: transparent;
+            color: #5e5040;
+            border: none;
+            border-radius: 10px;
+            cursor: pointer;
+            font-size: 15px;
+            font-family: 'Noto Sans Bengali', Arial, sans-serif;
+            font-weight: 500;
+            transition: all 0.2s ease;
+            text-align: left;
+        }
+
+        .day-btn-left {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .dot {
+            width: 9px; height: 9px;
+            border-radius: 50%;
+            flex-shrink: 0;
+        }
+
+        .day-btn:nth-child(1) .dot { background: #d45d5d; }
+        .day-btn:nth-child(2) .dot { background: #c97b2a; }
+        .day-btn:nth-child(3) .dot { background: #6a8c3a; }
+        .day-btn:nth-child(4) .dot { background: #3a8c7a; }
+        .day-btn:nth-child(5) .dot { background: #3a6e8c; }
+        .day-btn:nth-child(6) .dot { background: #7a4a8c; }
+        .day-btn:nth-child(7) .dot { background: #8c5a3a; }
+
+        .day-btn .chevron {
+            font-size: 14px;
+            color: #bfb3a3;
+            transition: all 0.2s;
+        }
+
+        .day-btn:hover {
+            background: #f0e9de;
+            color: #3a2e22;
+        }
+
+        .day-btn.active {
+            background: linear-gradient(135deg, #fce6c8, #f5d6a8);
+            color: #7a5220;
+            font-weight: 700;
+        }
+
+        .day-btn.active .chevron {
+            color: #7a5220;
+        }
+
+        /* ===== MAIN ===== */
+        .main {
+            margin-left: 230px;
+            flex: 1;
+            padding: 28px 36px;
+            min-height: 100vh;
+            position: relative;
+        }
+        
+        .main > *:not(.food-bg) {
+            position: relative;
+            z-index: 10;
+        }
+        
+        .header, .menu-card, .notice-board, .info-card {
+            position: relative;
+            z-index: 10;
+        }
+
+        /* ===== FLOATING FOOD BACKGROUND ===== */
+        .food-bg {
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            pointer-events: none;
+            z-index: 50; /* Float ABOVE everything */
+            overflow: hidden;
+        }
+
+        .food-float {
+            position: absolute;
+            font-size: 60px;
+            opacity: 0.3;
+            animation-timing-function: ease-in-out;
+            animation-iteration-count: infinite;
+            will-change: transform;
+            filter: drop-shadow(0 3px 6px rgba(0,0,0,0.15));
+        }
+
+        /* Continuous floating animations across screen */
+        .food-float:nth-child(1)  { left: 10%; top: 20%; font-size: 70px; animation: floatRandom1 45s 0s infinite linear; }
+        .food-float:nth-child(2)  { left: 80%; top: 80%; font-size: 55px; animation: floatRandom2 50s 2s infinite linear; }
+        .food-float:nth-child(3)  { left: 40%; top: 40%; font-size: 65px; animation: floatRandom3 55s 4s infinite linear; }
+        .food-float:nth-child(4)  { left: 70%; top: 10%; font-size: 58px; animation: floatRandom4 48s 1s infinite linear; }
+        .food-float:nth-child(5)  { left: 20%; top: 70%; font-size: 75px; animation: floatRandom5 52s 3s infinite linear; }
+        .food-float:nth-child(6)  { left: 90%; top: 50%; font-size: 62px; animation: floatRandom1 58s 5s infinite linear; }
+        .food-float:nth-child(7)  { left: 50%; top: 90%; font-size: 52px; animation: floatRandom2 46s 2s infinite linear; }
+        .food-float:nth-child(8)  { left: 10%; top: 10%; font-size: 68px; animation: floatRandom3 54s 0s infinite linear; }
+        .food-float:nth-child(9)  { left: 60%; top: 60%; font-size: 60px; animation: floatRandom4 50s 4s infinite linear; }
+        .food-float:nth-child(10) { left: 30%; top: 30%; font-size: 56px; animation: floatRandom5 47s 1s infinite linear; }
+        .food-float:nth-child(11) { left: 80%; top: 20%; font-size: 72px; animation: floatRandom1 56s 3s infinite linear; }
+        .food-float:nth-child(12) { left: 5%;  top: 85%; font-size: 58px; animation: floatRandom2 51s 2s infinite linear; }
+        .food-float:nth-child(13) { left: 50%; top: 5%;  font-size: 64px; animation: floatRandom3 59s 5s infinite linear; }
+        .food-float:nth-child(14) { left: 95%; top: 95%; font-size: 54px; animation: floatRandom4 49s 1s infinite linear; }
+        .food-float:nth-child(15) { left: 25%; top: 50%; font-size: 68px; animation: floatRandom5 53s 4s infinite linear; }
+        .food-float:nth-child(16) { left: 75%; top: 75%; font-size: 62px; animation: floatRandom1 48s 0s infinite linear; }
+        .food-float:nth-child(17) { left: 15%; top: 40%; font-size: 56px; animation: floatRandom2 55s 2s infinite linear; }
+        .food-float:nth-child(18) { left: 65%; top: 25%; font-size: 70px; animation: floatRandom3 57s 3s infinite linear; }
+
+        @keyframes floatRandom1 {
+            0%   { transform: translate(0, 0) rotate(0deg); }
+            25%  { transform: translate(100px, 50px) rotate(90deg); }
+            50%  { transform: translate(50px, 150px) rotate(180deg); }
+            75%  { transform: translate(-50px, 80px) rotate(270deg); }
+            100% { transform: translate(0, 0) rotate(360deg); }
+        }
+
+        @keyframes floatRandom2 {
+            0%   { transform: translate(0, 0) rotate(0deg); }
+            25%  { transform: translate(-80px, 100px) rotate(-90deg); }
+            50%  { transform: translate(-120px, 0px) rotate(-180deg); }
+            75%  { transform: translate(-40px, -80px) rotate(-270deg); }
+            100% { transform: translate(0, 0) rotate(-360deg); }
+        }
+
+        @keyframes floatRandom3 {
+            0%   { transform: translate(0, 0) rotate(0deg); }
+            25%  { transform: translate(50px, -100px) rotate(45deg); }
+            50%  { transform: translate(150px, -50px) rotate(90deg); }
+            75%  { transform: translate(80px, 50px) rotate(135deg); }
+            100% { transform: translate(0, 0) rotate(180deg); }
+        }
+
+        @keyframes floatRandom4 {
+            0%   { transform: translate(0, 0) rotate(0deg); }
+            25%  { transform: translate(-100px, -50px) rotate(-45deg); }
+            50%  { transform: translate(-50px, -150px) rotate(-90deg); }
+            75%  { transform: translate(50px, -80px) rotate(-135deg); }
+            100% { transform: translate(0, 0) rotate(-180deg); }
+        }
+
+        @keyframes floatRandom5 {
+            0%   { transform: translate(0, 0) rotate(0deg); }
+            33%  { transform: translate(120px, -80px) rotate(60deg); }
+            66%  { transform: translate(-80px, 120px) rotate(120deg); }
+            100% { transform: translate(0, 0) rotate(180deg); }
+        }
+
+        /* ===== HEADER CARD ===== */
+        .header {
+            background: linear-gradient(135deg, rgba(254, 243, 226, 0.85) 0%, rgba(253, 224, 184, 0.85) 50%, rgba(248, 212, 160, 0.85) 100%);
+            backdrop-filter: blur(10px);
+            border-radius: 18px;
+            padding: 32px 35px 28px;
+            margin-bottom: 24px;
+            text-align: center;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .header::before {
+            content: '';
+            position: absolute;
+            top: -40px; right: -40px;
+            width: 160px; height: 160px;
+            background: radial-gradient(circle, rgba(255,255,255,0.4) 0%, transparent 70%);
+            border-radius: 50%;
+        }
+
+        .header::after {
+            content: '';
+            position: absolute;
+            bottom: -30px; left: 20%;
+            width: 120px; height: 120px;
+            background: radial-gradient(circle, rgba(255,255,255,0.25) 0%, transparent 70%);
+            border-radius: 50%;
+        }
+
+        .header-content { position: relative; z-index: 1; }
+
+        .title {
+            font-size: 30px;
+            font-weight: 700;
+            color: #5a3e1b;
+            margin-bottom: 12px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 12px;
+        }
+
+        .title img {
+            width: 42px; height: 42px;
+        }
+
+        .date-info {
+            font-size: 20px;
+            color: #6b5638;
+            margin-bottom: 4px;
+        }
+
+        .day-info {
+            font-size: 26px;
+            font-weight: 700;
+            color: #7a5220;
+            text-decoration: underline;
+            text-decoration-color: #d4a55a;
+            text-underline-offset: 5px;
+        }
+
+        /* ===== MENU CARD ===== */
+        .menu-card {
+            background: rgba(255, 255, 255, 0.65);
+            backdrop-filter: blur(8px);
+            -webkit-backdrop-filter: blur(8px);
+            border-radius: 18px;
+            box-shadow: 0 4px 20px rgba(0,0,0,0.03);
+            overflow: hidden;
+            margin-bottom: 24px;
+            border: 1px solid rgba(255, 255, 255, 0.5);
+            padding: 28px 30px;
+        }
+
+        .menu-header {
+            display: none;
+        }
+
+        .menu-list { list-style: none; }
+
+        .menu-item {
+            background: rgba(255, 255, 255, 0.7);
+            border: 1px solid rgba(236, 229, 217, 0.6);
+            padding: 16px 20px;
+            margin-bottom: 10px;
+            border-radius: 12px;
+            display: flex;
+            align-items: center;
+            gap: 16px;
+            transition: all 0.2s ease;
+        }
+
+        .menu-item:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 4px 12px rgba(0,0,0,0.05);
+            border-color: #d4c5b0;
+            background: rgba(255, 255, 255, 0.9);
+        }
+
+        .menu-item-number {
+            font-size: 14px;
+            font-weight: 700;
+            color: white;
+            background: #e67e22;
+            padding: 4px 8px;
+            border-radius: 6px;
+            min-width: 32px;
+            text-align: center;
+        }
+
+        .menu-item:nth-child(7n+1) .menu-item-number { background: #d45d5d; }
+        .menu-item:nth-child(7n+2) .menu-item-number { background: #c97b2a; }
+        .menu-item:nth-child(7n+3) .menu-item-number { background: #6a8c3a; }
+        .menu-item:nth-child(7n+4) .menu-item-number { background: #3a8c7a; }
+        .menu-item:nth-child(7n+5) .menu-item-number { background: #3a6e8c; }
+        .menu-item:nth-child(7n+6) .menu-item-number { background: #7a4a8c; }
+        .menu-item:nth-child(7n+7) .menu-item-number { background: #8c5a3a; }
+
+        .menu-item-text { 
+            flex: 1;
+            font-size: 20px;
+        }
+
+        .empty-menu {
+            text-align: center;
+            color: #9a8a7a;
+            padding: 20px;
+            font-size: 16px;
+        }
+
+        .loading {
+            text-align: center;
+            color: #9a8a7a;
+            font-size: 17px;
+            padding: 40px;
+        }
+
+        /* ===== BOTTOM INFO CARD ===== */
+        .info-card {
+            background: rgba(242, 237, 229, 0.7);
+            backdrop-filter: blur(8px);
+            -webkit-backdrop-filter: blur(8px);
+            border: 1px solid rgba(224, 216, 203, 0.6);
+            border-radius: 16px;
+            padding: 20px 24px;
+            display: flex;
+            align-items: center;
+            gap: 16px;
+        }
+
+        .info-card img {
+            width: 52px; height: 52px;
+            flex-shrink: 0;
+        }
+
+        .info-card-text h4 {
+            font-size: 16px;
+            font-weight: 700;
+            color: #3a2e22;
+            margin-bottom: 3px;
+        }
+
+        .info-card-text p {
+            font-size: 14px;
+            color: #7a6e5e;
+            font-style: italic;
+        }
+
+        /* ===== MOBILE SIDEBAR TOGGLE ===== */
+        .sidebar-toggle {
+            display: none;
+            position: fixed;
+            top: 14px;
+            left: 14px;
+            z-index: 20;
+            background: #faf7f2;
+            border: 1px solid #ddd5c9;
+            color: #5a3e1b;
+            width: 42px;
+            height: 42px;
+            border-radius: 10px;
+            font-size: 20px;
+            cursor: pointer;
+            align-items: center;
+            justify-content: center;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.08);
+        }
+
+        .sidebar-overlay {
+            display: none;
+            position: fixed;
+            inset: 0;
+            background: rgba(0,0,0,0.25);
+            z-index: 99;
+        }
+
+        .sidebar-close-btn {
+            display: none;
+            width: calc(100% - 20px);
+            margin: 10px;
+            padding: 14px;
+            background: linear-gradient(135deg, #e67e22, #d35400);
+            color: white;
+            border: none;
+            border-radius: 12px;
+            font-size: 16px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.2s ease;
+        }
+
+        .sidebar-close-btn:active {
+            transform: scale(0.98);
+            background: linear-gradient(135deg, #d35400, #c44d00);
+        }
+
+        /* ===== NOTICE BOARD ===== */
+        .notice-board {
+            background: rgba(255, 249, 240, 0.7);
+            backdrop-filter: blur(8px);
+            -webkit-backdrop-filter: blur(8px);
+            border: 2px solid rgba(248, 212, 160, 0.6);
+            border-radius: 18px;
+            padding: 20px 24px;
+            margin-bottom: 20px;
+        }
+
+        .notice-header {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            margin-bottom: 16px;
+        }
+
+        .notice-header img {
+            width: 28px;
+            height: 28px;
+        }
+
+        .notice-title {
+            font-size: 20px;
+            font-weight: 700;
+            color: #7a5220;
+        }
+
+        .notice-list {
+            list-style: none;
+        }
+
+        .notice-item {
+            background: rgba(255, 255, 255, 0.6);
+            border: 1px solid rgba(240, 233, 222, 0.6);
+            padding: 12px 16px;
+            margin-bottom: 8px;
+            border-radius: 10px;
+            display: flex;
+            gap: 12px;
+            align-items: flex-start;
+        }
+
+        .notice-number {
+            background: linear-gradient(135deg, #f8d4a0, #fde0b8);
+            color: #7a5220;
+            font-weight: 700;
+            font-size: 14px;
+            min-width: 26px;
+            height: 26px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            flex-shrink: 0;
+        }
+
+        .notice-text {
+            flex: 1;
+            color: #3a2e22;
+            font-size: 22px;
+            line-height: 1.5;
+        }
+
+        .no-notices {
+            display: none;
+        }
+        
+        .notice-board:has(.no-notices) {
+            display: none;
+        }
+
+
+        @media (max-width: 768px) {
+            body {
+                overflow-y: auto;
+                -webkit-overflow-scrolling: touch;
+            }
+            .sidebar {
+                transform: translateX(-100%);
+                transition: transform 0.3s ease;
+            }
+            .sidebar.open { transform: translateX(0); }
+            .sidebar-overlay.open { display: block; }
+            .sidebar-toggle { display: flex; }
+            .sidebar-close-btn { display: block; }
+            .main {
+                margin-left: 0;
+                padding: 72px 14px 24px;
+                overflow-y: visible;
+            }
+            .food-bg {
+                left: 0;
+            }
+            .header { padding: 24px 18px 20px; }
+            .title { font-size: 24px; }
+            .title img { width: 34px; height: 34px; }
+            .menu-card { padding: 20px 16px; }
+            .notice-board {
+                padding: 16px 18px;
+            }
+            .notice-title {
+                font-size: 18px;
+            }
+            .notice-text {
+                font-size: 24px;
+            }
+            .menu-item-text {
+                font-size: 24px;
+            }
+        }
+    </style>
+</head>
+<body>
+
+    <button class="sidebar-toggle" onclick="toggleSidebar()">☰</button>
+    <div class="sidebar-overlay" id="sidebarOverlay" onclick="toggleSidebar()"></div>
+
+    <aside class="sidebar" id="sidebar">
+        <div class="sidebar-logo">
+            <img src="https://em-content.zobj.net/source/apple/391/fork-and-knife-with-plate_1f37d-fe0f.png" alt="plate">
+            <span>মেনু বোর্ড</span>
+        </div>
+
+        <div class="sidebar-section-title">দিন নির্বাচন</div>
+
+        <div class="day-nav">
+            <button class="day-btn" data-day="0">
+                <span class="day-btn-left"><span class="dot"></span>শনিবার</span>
+                <span class="chevron">&#8250;</span>
+            </button>
+            <button class="day-btn" data-day="1">
+                <span class="day-btn-left"><span class="dot"></span>রবিবার</span>
+                <span class="chevron">&#8250;</span>
+            </button>
+            <button class="day-btn" data-day="2">
+                <span class="day-btn-left"><span class="dot"></span>সোমবার</span>
+                <span class="chevron">&#8250;</span>
+            </button>
+            <button class="day-btn" data-day="3">
+                <span class="day-btn-left"><span class="dot"></span>মঙ্গলবার</span>
+                <span class="chevron">&#8250;</span>
+            </button>
+            <button class="day-btn" data-day="4">
+                <span class="day-btn-left"><span class="dot"></span>বুধবার</span>
+                <span class="chevron">&#8250;</span>
+            </button>
+            <button class="day-btn" data-day="5">
+                <span class="day-btn-left"><span class="dot"></span>বৃহস্পতিবার</span>
+                <span class="chevron">&#8250;</span>
+            </button>
+            <button class="day-btn" data-day="6">
+                <span class="day-btn-left"><span class="dot"></span>শুক্রবার</span>
+                <span class="chevron">&#8250;</span>
+            </button>
+        </div>
+
+        <button class="sidebar-close-btn" onclick="toggleSidebar()">✕ বন্ধ করুন</button>
+
+    </aside>
+
+    <div class="food-bg">
+        <span class="food-float">🥕</span>
+        <span class="food-float">🥩</span>
+        <span class="food-float">🍗</span>
+        <span class="food-float">🫓</span>
+        <span class="food-float">🥬</span>
+        <span class="food-float">🧅</span>
+        <span class="food-float">🍆</span>
+        <span class="food-float">🐔</span>
+        <span class="food-float">🥔</span>
+        <span class="food-float">🌶️</span>
+        <span class="food-float">🐄</span>
+        <span class="food-float">🍚</span>
+        <span class="food-float">🥒</span>
+        <span class="food-float">🧄</span>
+        <span class="food-float">🍖</span>
+        <span class="food-float">🫑</span>
+        <span class="food-float">🥦</span>
+        <span class="food-float">🍳</span>
+    </div>
+
+    <main class="main">
+        <div class="header">
+            <div class="header-content">
+                <div class="title">
+                    <img src="https://em-content.zobj.net/source/apple/391/man-cook_1f468-200d-1f373.png" alt="chef">
+                    আজকের খাবারের তালিকা
+                </div>
+                <div class="date-info" id="dateInfo">লোড হচ্ছে...</div>
+                <div class="day-info" id="dayInfo"></div>
+            </div>
+        </div>
+
+        <div class="notice-board">
+            <div class="notice-header">
+                <img src="https://em-content.zobj.net/source/apple/391/loudspeaker_1f4e2.png" alt="notice">
+                <div class="notice-title">নোটিশ বোর্ড</div>
+            </div>
+            <ul class="notice-list" id="noticeList">
+                <li class="no-notices">কোনো নোটিশ নেই</li>
+            </ul>
+        </div>
+
+        <div class="menu-card">
+            <div class="menu-header">
+                <img src="https://em-content.zobj.net/source/apple/391/pot-of-food_1f372.png" alt="food">
+                <div class="menu-title" id="menuTitle">আজকের মেনু</div>
+            </div>
+            <ul class="menu-list" id="menuList">
+                <li class="loading">লোড হচ্ছে...</li>
+            </ul>
+        </div>
+
+        <div class="info-card">
+            <img src="https://em-content.zobj.net/source/apple/391/face-savoring-food_1f60b.png" alt="yummy">
+            <div class="info-card-text">
+                <h4 id="infoTitle">আজ কোনো খাবার নির্ধারণ করা হয়নি</h4>
+                <p id="funTagline">আজকে তো সেই খাওয়া দেখি, মজা হবে অনেক!</p>
+            </div>
+        </div>
+    </main>
+
+    <script>
+        let currentDayNumber = null;
+
+        function toggleSidebar() {
+            document.getElementById('sidebar').classList.toggle('open');
+            document.getElementById('sidebarOverlay').classList.toggle('open');
+        }
+
+        async function loadNotices() {
+            try {
+                const response = await fetch('/api/notices');
+                const notices = await response.json();
+                displayNotices(notices);
+            } catch (error) {
+                console.error('Error loading notices:', error);
+            }
+        }
+
+        function displayNotices(notices) {
+            const noticeList = document.getElementById('noticeList');
+            
+            if (notices.length === 0) {
+                noticeList.innerHTML = '<li class="no-notices">কোনো নোটিশ নেই</li>';
+                return;
+            }
+            
+            noticeList.innerHTML = notices.map((notice, index) => `
+                <li class="notice-item">
+                    <div class="notice-number">${toBanglaNum(index + 1)}</div>
+                    <div class="notice-text">${notice.text}</div>
+                </li>
+            `).join('');
+        }
+
+        function toBanglaNum(n) {
+            const bn = '০১২৩৪৫৬৭৮৯';
+            return String(n).replace(/[0-9]/g, d => bn[d]);
+        }
+
+        async function loadTodayMenu() {
+            try {
+                const response = await fetch('/api/today');
+                const data = await response.json();
+
+                document.getElementById('dateInfo').textContent = data.date;
+                document.getElementById('dayInfo').textContent = data.day;
+
+                currentDayNumber = data.day_number;
+                updateActiveButton(data.day_number);
+                displayMenu(data.menu, data.day);
+            } catch (error) {
+                console.error('Error loading today menu:', error);
+                document.getElementById('menuList').innerHTML =
+                    '<li class="empty-menu">ত্রুটি হয়েছে। পরে আবার চেষ্টা করুন।</li>';
+            }
+        }
+
+        async function loadMenuByDay(dayNumber) {
+            try {
+                const response = await fetch(`/api/menu/${dayNumber}`);
+                const data = await response.json();
+
+                currentDayNumber = dayNumber;
+                updateActiveButton(dayNumber);
+                displayMenu(data.menu, data.day);
+            } catch (error) {
+                console.error('Error loading menu:', error);
+                document.getElementById('menuList').innerHTML =
+                    '<li class="empty-menu">ত্রুটি হয়েছে। পরে আবার চেষ্টা করুন।</li>';
+            }
+        }
+
+        const funTaglines = {
+            0: 'শনিবারের মজা তো খাবারেই! 🎉',
+            1: 'রবিবার মানে পেট ভরে খাওয়ার দিন! 😋',
+            2: 'আজকে তো সেই খাওয়া দেখি, মজা হবে অনেক! 👌',
+            3: 'মঙ্গলবারে মন ভালো করার মেনু! 😊',
+            4: 'বুধবারের স্পেশাল রেসিপি তৈরি! 🍲',
+            5: 'বৃহস্পতিবার মানে স্বাদের বাহার! 🍽️',
+            6: 'শুক্রবারে স্পেশাল খাবারের দিন! 🎉'
+        };
+
+        function displayMenu(menuItems, dayName) {
+            const menuList = document.getElementById('menuList');
+            const menuTitle = document.getElementById('menuTitle');
+            const infoTitle = document.getElementById('infoTitle');
+            const funTagline = document.getElementById('funTagline');
+
+            menuTitle.textContent = `${dayName}এর মেনু`;
+
+            if (menuItems.length === 0) {
+                menuList.innerHTML = '<li class="empty-menu">এই দিনের জন্য কোনো মেনু নেই</li>';
+                infoTitle.textContent = 'আজ কোনো খাবার নির্ধারণ করা হয়নি';
+                funTagline.textContent = funTaglines[currentDayNumber] || 'আজকে তো সেই খাওয়া দেখি, মজা হবে অনেক!';
+                return;
+            }
+
+            infoTitle.textContent = `${dayName} — ${toBanglaNum(menuItems.length)} টি খাবার নির্ধারিত`;
+            funTagline.textContent = funTaglines[currentDayNumber] || 'আজকে তো সেই খাওয়া দেখি, মজা হবে অনেক!';
+
+            menuList.innerHTML = menuItems.map((item, index) => `
+                <li class="menu-item">
+                    <div class="menu-item-number">${toBanglaNum(index + 1).padStart(2, '০')}</div>
+                    <div class="menu-item-text">${item}</div>
+                </li>
+            `).join('');
+        }
+
+        function updateActiveButton(dayNumber) {
+            document.querySelectorAll('.day-btn').forEach(btn => {
+                btn.classList.remove('active');
+                if (parseInt(btn.dataset.day) === dayNumber) {
+                    btn.classList.add('active');
+                }
+            });
+        }
+
+        document.querySelectorAll('.day-btn').forEach(btn => {
+            btn.addEventListener('click', () => {
+                const dayNumber = parseInt(btn.dataset.day);
+                loadMenuByDay(dayNumber);
+                if (window.innerWidth <= 768) toggleSidebar();
+            });
+        });
+
+        // Load initial data
+        loadTodayMenu();
+        loadNotices();
+    </script>
+</body>
+</html>
